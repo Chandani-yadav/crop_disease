@@ -4,6 +4,7 @@ from pathlib import Path
 from io import BytesIO
 
 from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image, UnidentifiedImageError
 
@@ -209,7 +210,7 @@ def get_disease_advice(crop: str, disease: str, is_healthy: bool):
             "Consult your local agricultural extension service or plant pathologist for targeted diagnosis."
         ]
 
-@app.get("/")
+@app.get("/health")
 def health():
     ckpt = find_checkpoint()
     return {
@@ -299,3 +300,42 @@ async def predict(file: UploadFile = File(...)):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Inference error: {str(e)}")
+
+
+# Serve the built React (Vite) frontend from the same Render service.
+# Expected project structure:
+# CropCare_AI_Deploy/
+#   backend/main.py
+#   frontend/dist/index.html
+FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
+
+@app.get("/")
+def frontend_home():
+    index_file = FRONTEND_DIST / "index.html"
+    if index_file.is_file():
+        return FileResponse(index_file)
+    return {
+        "status": "frontend_not_built",
+        "message": "React build not found. Run npm run build inside the frontend folder.",
+        "api_health": "/health",
+    }
+
+@app.get("/{full_path:path}")
+def frontend_routes(full_path: str):
+    if not FRONTEND_DIST.is_dir():
+        raise HTTPException(status_code=404, detail="Frontend build folder not found.")
+
+    # Serve existing files (JS, CSS, images, favicon, etc.).
+    requested_file = (FRONTEND_DIST / full_path).resolve()
+    dist_root = FRONTEND_DIST.resolve()
+
+    # Prevent paths outside the frontend build directory from being served.
+    if dist_root in requested_file.parents and requested_file.is_file():
+        return FileResponse(requested_file)
+
+    # For React client-side routes, return index.html.
+    index_file = FRONTEND_DIST / "index.html"
+    if index_file.is_file():
+        return FileResponse(index_file)
+
+    raise HTTPException(status_code=404, detail="Frontend index.html not found.")

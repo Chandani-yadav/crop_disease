@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { Sprout, ScanSearch, UploadCloud, Leaf, ShieldCheck, Activity, ArrowRight, Image as ImageIcon, RotateCcw, Info, CheckCircle2, AlertTriangle, Menu, Cpu, AlertCircle, User, LogIn, LogOut, UserPlus, Lock, Mail, Eye, EyeOff, X } from 'lucide-react';
 import { getCurrentUser, loginUser, logoutUser, registerUser } from './auth';
 
-const API_BASE = 'http://127.0.0.1:8000';
+const API_BASE = ''; // Same Render service serves both React and FastAPI.
 const API_URL = `${API_BASE}/predict`;
 
 export default function App() {
@@ -30,7 +30,7 @@ export default function App() {
   useEffect(() => {
     async function checkBackend() {
       try {
-        const res = await fetch(`${API_BASE}/`);
+        const res = await fetch(`${API_BASE}/health`);
         if (res.ok) {
           const data = await res.json();
           setBackendHealth(data);
@@ -85,7 +85,7 @@ export default function App() {
         const data = await response.json();
         setResult(data);
       } catch (e) {
-        setError(`Could not connect to FastAPI at ${API_URL}. Please start the backend server: 'uvicorn main:app --reload --port 8000' or switch to Demo mode. (${e.message})`);
+        setError(`Could not connect to the CropCare AI backend. Please try again later. (${e.message})`);
       } finally {
         setLoading(false);
       }
